@@ -1,0 +1,100 @@
+Орих, [26 груд. 2026, 22:37]
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Двойная ссылка</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;padding:16px;background:#0d1117;color:#e6edf3;
+       font:16px/1.45 -apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:560px;margin:0 auto}
+  h1{font-size:20px;margin:8px 0 12px}
+  h1.small{font-size:16px;margin-top:22px}
+  input{width:100%;padding:12px;border-radius:10px;border:1px solid #30363d;
+        background:#161b22;color:#e6edf3;font-size:15px}
+  button{padding:12px 14px;border:0;border-radius:10px;background:#2ea043;
+         color:#fff;font-size:15px;font-weight:600}
+  button.sec{background:#30363d}
+  button.mini{padding:8px 10px;font-size:13px}
+  .row{display:flex;gap:8px;margin-top:10px}
+  .out{margin-top:12px;padding:12px;border-radius:10px;background:#161b22;
+       border:1px solid #30363d;font-size:14px;word-break:break-all}
+  .item{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .item span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}
+  #splash{display:none;position:fixed;inset:0;background:#0d1117;
+          align-items:center;justify-content:center;flex-direction:column;gap:14px}
+  .spin{width:34px;height:34px;border:3px solid #30363d;border-top-color:#2ea043;
+        border-radius:50%;animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="spin"></div>
+  <div>Открываю…</div>
+  <a id="splashLink" style="color:#58a6ff">Открыть вручную</a>
+</div>
+
+<div class="wrap" id="app">
+  <h1>Двойная ссылка</h1>
+  <input id="target" placeholder="Вставь ссылку (https://...)" inputmode="url" autocomplete="off">
+  <div class="row">
+    <button id="make">Создать ссылку</button>
+    <button class="sec" id="open">Открыть тут</button>
+  </div>
+  <div class="out" id="out" style="display:none"></div>
+  <div class="row" id="outRow" style="display:none">
+    <button id="copy">Копировать</button>
+  </div>
+  <h1 class="small">Мои ссылки</h1>
+  <div id="list"></div>
+</div>
+
+<script>
+const TG = window.Telegram && window.Telegram.WebApp;
+
+const KEEP_IN_WEBVIEW = true;
+const DELAY = 400;
+
+const B64 = 'b64:';
+
+function encodeParam(url){
+  const bytes = new TextEncoder().encode(url);
+  let bin = '';
+  bytes.forEach(b => bin += String.fromCharCode(b));
+  return B64 + btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+
+function decodeParam(v){
+  if(!v) return '';
+  if(v.indexOf(B64) === 0){
+    let s = v.slice(4).replace(/-/g,'+').replace(/_/g,'/');
+    while(s.length % 4) s += '=';
+    const bin = atob(s);
+    const arr = new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) arr[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(arr);
+  }
+  return v;
+}
+
+function normalize(u){
+  u = (u || '').trim();
+  if(!u) return '';
+  if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(u)) u = 'https://' + u;
+  try { new URL(u); } catch(e) { return ''; }
+  return u;
+}
+
+const qs = new URLSearchParams(location.search);
+const rawTo = qs.get('to') || qs.get('url') ||
+  (location.hash.indexOf('#to=') === 0 ? decodeURIComponent(location.hash.slice(4)) : '');
+const target = normalize(decodeParam(rawTo));
+
+if(target){
+  document.getElementById('app').style.display = 'none';

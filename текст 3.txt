@@ -1,0 +1,29 @@
+Орих, [26 груд. 2026, 22:37]
+    if(!url){ toast('Нужна корректная ссылка'); return; }
+    const link = makeLink(url);
+    const a = load();
+    let label = url;
+    try{ label = new URL(url).host + new URL(url).pathname.slice(0,24); }catch(e){}
+    const idx = a.findIndex(function(x){ return x.url === url; });
+    if(idx >= 0) a.splice(idx,1);
+    a.unshift({ url: url, label: label });
+    save(a); render();
+    showOut(link); copy(link);
+  };
+
+  document.getElementById('open').onclick = function(){
+    const url = normalize(targetEl.value);
+    if(!url){ toast('Нужна корректная ссылка'); return; }
+    location.href = makeLink(url);
+  };
+
+  document.getElementById('copy').onclick = function(){
+    copy(outEl.textContent);
+  };
+
+  if(TG){ try{ TG.ready(); TG.expand(); }catch(e){} }
+  render();
+}
+</script>
+</body>
+</html>

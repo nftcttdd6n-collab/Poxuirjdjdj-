@@ -1,0 +1,104 @@
+Орих, [26 груд. 2026, 22:37]
+  const sp = document.getElementById('splash');
+  const link = document.getElementById('splashLink');
+  sp.style.display = 'flex';
+  link.href = target;
+
+  if(TG){
+    try{
+      TG.ready(); TG.expand();
+      if(TG.setHeaderColor) TG.setHeaderColor('#0d1117');
+      if(TG.disableVerticalSwipes) TG.disableVerticalSwipes();
+      if(TG.enableClosingConfirmation) TG.enableClosingConfirmation();
+    }catch(e){}
+  }
+
+  let d = Number(qs.get('d'));
+  if(!isFinite(d)) d = DELAY;
+
+  setTimeout(function(){
+    if(TG && TG.initData && !KEEP_IN_WEBVIEW && TG.openLink){
+      try { TG.openLink(target); return; } catch(e){}
+    }
+    location.replace(target);
+  }, Math.max(0, d));
+} else {
+  const base = location.origin + location.pathname;
+  const targetEl = document.getElementById('target');
+  const outEl = document.getElementById('out');
+  const outRow = document.getElementById('outRow');
+
+  function makeLink(url){
+    return base + '?to=' + encodeURIComponent(encodeParam(url));
+  }
+
+  function load(){
+    try{ return JSON.parse(localStorage.getItem('dl_links') || '[]'); }
+    catch(e){ return []; }
+  }
+  function save(a){ try{ localStorage.setItem('dl_links', JSON.stringify(a.slice(0,50))); }catch(e){} }
+
+  async function copy(t){
+    try{ await navigator.clipboard.writeText(t); toast('Скопировано'); }
+    catch(e){
+      const ta = document.createElement('textarea');
+      ta.value = t; document.body.append(ta); ta.select();
+      document.execCommand('copy'); ta.remove(); toast('Скопировано');
+    }
+  }
+
+  function toast(t){
+    let el = document.getElementById('toast');
+    if(!el){
+      el = document.createElement('div'); el.id = 'toast';
+      el.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2ea043;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:9';
+      document.body.append(el);
+    }
+    el.textContent = t; el.style.opacity = '1';
+    clearTimeout(el._t);
+    el._t = setTimeout(function(){ el.style.opacity = '0'; }, 1400);
+  }
+
+  function showOut(link){
+    outEl.textContent = link;
+    outEl.style.display = 'block';
+    outRow.style.display = 'flex';
+  }
+
+  function render(){
+    const arr = load();
+    const box = document.getElementById('list');
+    box.innerHTML = '';
+    if(!arr.length){
+      box.innerHTML = '<div style="opacity:.6;font-size:14px">Пока пусто</div>';
+      return;
+    }
+    arr.forEach(function(it, i){
+      const row = document.createElement('div');
+      row.className = 'item';
+
+      const s = document.createElement('span');
+      s.textContent = it.label || it.url;
+      s.title = it.url;
+
+      const bCopy = document.createElement('button');
+      bCopy.className = 'sec mini'; bCopy.textContent = 'Копировать';
+      bCopy.onclick = function(){ copy(makeLink(it.url)); };
+
+      const bOpen = document.createElement('button');
+      bOpen.className = 'sec mini'; bOpen.textContent = 'Открыть';
+      bOpen.onclick = function(){ location.href = makeLink(it.url); };
+
+      const bDel = document.createElement('button');
+      bDel.className = 'sec mini'; bDel.textContent = '✕';
+      bDel.onclick = function(){
+        const a = load(); a.splice(i,1); save(a); render();
+      };
+
+      row.append(s, bCopy, bOpen, bDel);
+      box.append(row);
+    });
+  }
+
+  document.getElementById('make').onclick = function(){
+    const url = normalize(targetEl.value);
